@@ -18,4 +18,45 @@ describe("Request service test", () => {
       expect(exception.statusCode).toBe(500);
     }
   });
+  it("sends the API key, Accept header and a JSON body", async () => {
+    const scope = nock("http://test.com", {
+      reqheaders: {
+        authorization: "Bearer test_key",
+        accept: "application/json",
+        "content-type": "application/json",
+      },
+    })
+      .post("/token", (body) => body.name === "token1" && body.domain_id === "domain_id_test")
+      .reply(202, { data: { id: "token_id" } });
+
+    const response = await tokenModule.create(token);
+
+    expect(scope.isDone()).toBe(true);
+    expect(response.statusCode).toBe(202);
+    expect(response.body).toEqual({ data: { id: "token_id" } });
+  });
+
+  it("does not send a body or Content-Type on GET", async () => {
+    const scope = nock("http://test.com", { badheaders: ["content-type"] })
+      .get("/token/token_id", (body) => body === "" || body === undefined)
+      .reply(200, { data: {} });
+
+    await tokenModule.single("token_id");
+
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it("returns a non-JSON body as text", async () => {
+    nock("http://test.com").delete("/token/token_id").reply(200, "OK", { "content-type": "text/plain" });
+
+    const response = await tokenModule.delete("token_id");
+
+    expect(response.body).toBe("OK");
+  });
+
+  it("rethrows network errors", async () => {
+    nock("http://test.com").get("/token/token_id").replyWithError("socket hang up");
+
+    await expect(tokenModule.single("token_id")).rejects.toThrow();
+  });
 });

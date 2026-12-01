@@ -1,6 +1,6 @@
-import { request as gRequest } from "gaxios";
-import { GaxiosOptions } from "gaxios";
 var qs = require('qs');
+
+const HTTP_NO_CONTENT = 204;
 
 export class RequestService {
   private readonly apiKey: string;
@@ -9,13 +9,6 @@ export class RequestService {
   constructor(apiKey: string, baseUrl: string) {
     this.apiKey = apiKey;
     this.baseUrl = baseUrl;
-  }
-
-  private normalizeHeaders(headers: any): Record<string, string> {
-    if (headers instanceof Headers) {
-      return Object.fromEntries(headers.entries());
-    }
-    return headers;
   }
 
   protected async post<T>(path: string, data: T): Promise<APIResponse> {
@@ -35,33 +28,46 @@ export class RequestService {
   }
 
   private async request(method: "POST" | "GET" | "DELETE" | "PUT", path: string, body?: any, queryParams?: any) {
+    const baseUrl = this.baseUrl.endsWith('/') ? this.baseUrl : this.baseUrl + '/';
+    const url = new URL(path.replace(/^\//, ''), baseUrl);
+    if (queryParams) {
+      for (const [key, value] of new URLSearchParams(qs.stringify(queryParams))) {
+        url.searchParams.append(key, value);
+      }
+    }
+
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${this.apiKey}`,
+      Accept: "application/json",
+    };
+    const init: RequestInit = { method, headers };
+    if (body) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(url, init);
+    const result: APIResponse = {
+      headers: Object.fromEntries(response.headers.entries()),
+      body: await this.parseBody(response),
+      statusCode: response.status,
+    };
+
+    if (!response.ok) {
+      throw result;
+    }
+    return result;
+  }
+
+  private async parseBody(response: Response): Promise<any> {
+    if (response.status === HTTP_NO_CONTENT) {
+      return '';
+    }
+    const text = await response.text();
     try {
-      const requestParams: GaxiosOptions = {
-        url: path.replace(/^\//, ''),
-        baseURL: this.baseUrl.endsWith('/') ? this.baseUrl : this.baseUrl + '/',
-        method,
-        headers: { Authorization: `Bearer ${this.apiKey}` },
-        responseType: "json",
-        fetchImplementation: globalThis.fetch,
-      } as any;
-
-      if (body) {
-        requestParams.data = body;
-      }
-      if (queryParams) {
-        requestParams.params = new URLSearchParams(qs.stringify(queryParams));
-      }
-
-      const { headers, data, status } = await gRequest<APIResponse>(requestParams);
-
-      return { headers: this.normalizeHeaders(headers), body: data, statusCode: status };
-    } catch (e: any) {
-      if (e?.response) {
-        const { headers, data, status } = e.response;
-        throw { headers: this.normalizeHeaders(headers), body: data, statusCode: status };
-      } else {
-        throw e;
-      }
+      return JSON.parse(text);
+    } catch {
+      return text;
     }
   }
 }
