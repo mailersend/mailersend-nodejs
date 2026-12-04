@@ -1,6 +1,7 @@
 import nock from "nock";
 import { TokenModule } from "../../modules/Token.module";
-import { Token, TokenScopeType } from "../../models";
+import { EmailModule } from "../../modules/Email.module";
+import { EmailParams, Recipient, Token, TokenScopeType } from "../../models";
 
 describe("Request service test", () => {
   const token = new Token("token1", [TokenScopeType.EMAIL_FULL, TokenScopeType.ANALYTICS_FULL], "domain_id_test");
@@ -44,6 +45,21 @@ describe("Request service test", () => {
     await tokenModule.single("token_id");
 
     expect(scope.isDone()).toBe(true);
+  });
+
+  it("returns an empty body and the message id for a sent email", async () => {
+    nock("http://test.com").post("/email").reply(202, "", { "x-message-id": "abc" });
+    const emailParams = new EmailParams()
+      .setFrom({ email: "some@email.com" })
+      .setTo([new Recipient("some_recipient@mail.com")])
+      .setSubject("Some subject")
+      .setText("Some text");
+
+    const response = await new EmailModule("test_key", "http://test.com").send(emailParams);
+
+    expect(response.statusCode).toBe(202);
+    expect(response.body).toBe("");
+    expect(response.headers["x-message-id"]).toBe("abc");
   });
 
   it("returns a non-JSON body as text", async () => {
