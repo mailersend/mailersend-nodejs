@@ -2,11 +2,13 @@ export class Token {
   name: string;
   domain_id?: string;
   scopes: TokenScopeType[];
+  expires_at?: string;
 
-  constructor(name: string, scopes: TokenScopeType[], domainId?: string) {
+  constructor(name: string, scopes: TokenScopeType[], domainId?: string, expiresAt?: string) {
     this.name = name;
     this.scopes = scopes;
     this.domain_id = domainId;
+    this.expires_at = expiresAt;
   }
 
   setName(name: string): Token {
@@ -21,6 +23,11 @@ export class Token {
 
   setScopes(scopes: TokenScopeType[]): Token {
     this.scopes = scopes;
+    return this
+  }
+
+  setExpiresAt(expiresAt: string): Token {
+    this.expires_at = expiresAt;
     return this
   }
 }
