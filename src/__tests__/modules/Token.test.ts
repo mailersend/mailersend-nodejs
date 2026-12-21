@@ -37,6 +37,19 @@ describe("Token Module", () => {
     expect(createToken.statusCode).toBe(200);
   });
 
+  it("create with expires_at", async () => {
+    const expiringToken = new Token("token1", [TokenScopeType.EMAIL_FULL]).setExpiresAt("2027-01-31");
+    nock("http://test.com").post("/token", (body: any) => body.expires_at === "2027-01-31").reply(200, { key1: "token1_value" });
+    const result = await tokenModule.create(expiringToken);
+    expect(result.statusCode).toBe(200);
+  });
+
+  it("create without expires_at", async () => {
+    nock("http://test.com").post("/token", (body: any) => !("expires_at" in body)).reply(200, { key1: "token1_value" });
+    const result = await tokenModule.create(token);
+    expect(result.statusCode).toBe(200);
+  });
+
   it("update", async () => {
     nock("http://test.com").put("/token/test_id", (body: any) => body.name === "updated_token").reply(200, { key1: "key1_value" }, { header1: "test" });
     const result = await tokenModule.update("test_id", { name: "updated_token" });

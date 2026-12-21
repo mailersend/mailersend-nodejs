@@ -1538,6 +1538,13 @@ mailerSend.token.create(token)
 
 ```
 
+To make the token expire, set `expires_at` in `YYYY-MM-DD` format. The date can't be in the past. The token works until the end of that day (UTC). If you do not set it, the token does not expire.
+
+```js
+const token = new Token("Token name", [TokenScopeType.EMAIL_FULL])
+  .setExpiresAt("2027-01-31");
+```
+
 ### Update token name
 
 ```js
