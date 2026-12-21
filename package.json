@@ -42,7 +42,6 @@
     "prepublishOnly": "npm test"
   },
   "dependencies": {
-    "gaxios": "^7.0.0",
     "qs": "^6.11.0"
   },
   "devDependencies": {
