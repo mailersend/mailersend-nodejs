@@ -4,11 +4,10 @@ export class Token {
   scopes: TokenScopeType[];
   expires_at?: string;
 
-  constructor(name: string, scopes: TokenScopeType[], domainId?: string, expiresAt?: string) {
+  constructor(name: string, scopes: TokenScopeType[], domainId?: string) {
     this.name = name;
     this.scopes = scopes;
     this.domain_id = domainId;
-    this.expires_at = expiresAt;
   }
 
   setName(name: string): Token {
